@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#121622" />
+    <meta name="description" content="Open a nostalgic Pokémon Base Set pack and reveal cards in an interactive Three.js viewer." />
+    <title>PokéVault — 3D Pack Opening</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="PokéVault home">
+          <span class="brand-mark"><span></span></span>
+          <span class="brand-word">poké<span>vault</span><sup>™</sup></span>
+        </a>
+        <div class="topbar-center"><span class="status-dot"></span> THE 3D CARD COLLECTION</div>
+        <div class="topbar-right">
+          <button type="button" class="pack-launch" id="pack-open" title="Open a Base Set booster pack"><span class="pack-launch-glyph">✦</span> OPEN A PACK</button>
+          <span class="edition-pill"><span class="sparkle">✦</span> BASE SET · 1999</span>
+          <button class="icon-button sound-button" id="sound-button" title="Toggle ambient sparkle" aria-label="Toggle ambient sparkle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 1.8 6.2L20 6l-2.2 6 6.2 1.8-6.2 1.8L20 22l-6.2-2.2L12 26l-1.8-6.2L4 22l2.2-6L0 14l6.2-1.8L4 6l6.2 2.2L12 2Z" transform="translate(0 -2) scale(.92)"/><circle cx="12" cy="12" r="2.1"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside class="collection-panel" aria-label="Card collection">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">YOUR COLLECTION</p>
+              <h2>First<br/>generation<span class="period">.</span></h2>
+            </div>
+            <span class="collection-count" id="collection-count">08<br/><small>CARDS</small></span>
+          </div>
+
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+            <input id="search" type="search" placeholder="Find a Base Set card" autocomplete="off" aria-label="Search Base Set cards" />
+            <kbd>/</kbd>
+          </div>
+
+          <div class="filter-row" role="tablist" aria-label="Filter cards">
+            <button class="filter-chip active" data-filter="all" role="tab" aria-selected="true">All</button>
+            <button class="filter-chip" data-filter="holo" role="tab" aria-selected="false">✦ Holo</button>
+            <button class="filter-chip" data-filter="common" role="tab" aria-selected="false">Common</button>
+            <button class="filter-chip" data-filter="uncommon" role="tab" aria-selected="false">Uncommon</button>
+            <button class="filter-chip" data-filter="saved" role="tab" aria-selected="false">♡ Saved</button>
+          </div>
+
+          <div class="card-list" id="card-list" aria-label="Pokémon cards"></div>
+
+          <div class="collection-footer">
+            <span class="footer-seal">★</span>
+            <span><b>REDISCOVER THE CLASSICS</b><small>Curated with a little nostalgia.</small></span>
+          </div>
+        </aside>
+
+        <section class="showcase" aria-label="3D card showcase">
+          <div class="showcase-copy">
+            <div class="showcase-title">
+              <p class="eyebrow"><span class="eyebrow-line"></span> THE ORIGINAL LINEUP</p>
+              <h1>Some cards<br/><em>never get old.</em></h1>
+            </div>
+            <div class="showcase-actions">
+              <button class="quiet-button" id="shuffle-button" title="Pick a random card">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                <span>Surprise me</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="stage" id="stage">
+            <div class="stage-orbit orbit-one"></div>
+            <div class="stage-orbit orbit-two"></div>
+            <div class="stage-grid"></div>
+            <div class="stage-glow"></div>
+            <div class="stage-label stage-label-top"><span class="tiny-cross">✳</span> COLLECTOR'S VIEW <span class="stage-label-rule"></span> 01 / 23</div>
+            <div class="stage-zoom-controls" aria-label="Card zoom controls"><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><span>ZOOM</span><button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button></div>
+            <img id="card-fallback" class="card-fallback" alt="" hidden draggable="false" />
+            <canvas id="three-canvas" aria-label="Interactive three-dimensional Pokémon card. Drag to move and twist, scroll or use the zoom controls to zoom, click to flip."></canvas>
+            <div class="stage-label stage-label-bottom"><span class="drag-icon">↗</span> DRAG TO MOVE + TWIST <span class="stage-dot">·</span> SCROLL TO ZOOM <span class="stage-dot">·</span> CLICK TO FLIP</div>
+            <button class="stage-hotspot hotspot-left" id="previous-button" aria-label="Previous card" title="Previous card">‹</button>
+            <button class="stage-hotspot hotspot-right" id="next-button" aria-label="Next card" title="Next card">›</button>
+          </div>
+
+          <div class="showcase-bottom">
+            <div class="mini-note"><span class="mini-note-icon">✦</span><span><b>Holo finish, reimagined.</b><small>Move your pointer across the card to catch the light.</small></span></div>
+            <div class="bottom-controls">
+              <button class="control-button holo-control active" id="holo-button" aria-pressed="true"><span class="holo-swatch"></span> HOLO <span class="toggle-dot"></span></button>
+              <button class="control-button flip-control" id="flip-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.7-3L4 10"/><path d="M4 5v5h5M4 13a8 8 0 0 0 14.7 3L20 14"/><path d="M20 19v-5h-5"/></svg> FLIP CARD</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="detail-panel" aria-label="Selected card details">
+          <div class="detail-topline"><span class="eyebrow">CARD DETAILS</span><button class="save-button" id="save-button" aria-label="Save card" title="Save card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 4.2-8.8 10-8.8 10s-8.8-5.8-8.8-10a4.7 4.7 0 0 1 8.8-2.2 4.7 4.7 0 0 1 8.8 2.2Z"/></svg></button></div>
+          <div class="pokemon-heading">
+            <div class="pokemon-name-line"><h2 id="pokemon-name">Charizard</h2><span class="hp" id="pokemon-hp">120 <small>HP</small></span></div>
+            <div class="type-line"><span class="type-gem" id="type-gem">✦</span><span class="type-name" id="type-name">FIRE TYPE</span><span class="stage-badge" id="stage-badge">STAGE 2</span></div>
+          </div>
+
+          <div class="detail-divider"><span>POKÉMON TRADING CARD GAME</span></div>
+
+          <div class="stat-grid">
+            <div class="stat-cell"><span class="eyebrow">CARD NO.</span><strong id="card-number">004 <small>/ 102</small></strong></div>
+            <div class="stat-cell"><span class="eyebrow">RARITY</span><strong class="rarity-value" id="card-rarity"><span>✦</span> Holo Rare</strong></div>
+          </div>
+
+          <div class="move-card" id="move-card">
+            <div class="move-top"><span class="move-energy" id="move-energy"><i>✦</i><i>✦</i><i>✦</i></span><span class="move-damage" id="move-damage">100</span></div>
+            <h3 id="move-name">Fire Spin</h3>
+            <p id="move-description">Discard 2 Energy cards attached to Charizard in order to use this attack.</p>
+          </div>
+
+          <div class="flavor-note"><span class="quote-mark">“</span><p id="flavor-text">Spits fire that is hot enough to melt boulders. Known to cause forest fires unintentionally.</p></div>
+
+          <div class="detail-bottom">
+            <div class="set-stamp"><span class="stamp-dot"></span><span><b>BASE SET</b><small>WIZARDS OF THE COAST · 1999</small></span></div>
+            <span class="set-mark">♜</span>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="page-footer"><span>POKÉVAULT <span class="footer-divider">/</span> AN INTERACTIVE FAN-MADE 3D CARD STUDY</span><span>THE CARDS THAT STARTED IT ALL <span class="footer-divider">✦</span></span></footer>
+
+      <div class="pack-overlay" id="pack-overlay" aria-hidden="true">
+        <div class="pack-atmosphere"></div>
+        <div class="pack-shell" role="dialog" aria-modal="true" aria-label="Pokémon card pack opening">
+          <header class="pack-header">
+            <button class="pack-back-button" id="pack-close"><span>←</span> BACK TO VAULT</button>
+            <div class="pack-header-center"><span class="pack-brand-dot">✦</span><span>POKÉVAULT <i>/</i> PACK OPENING</span></div>
+            <button class="pack-reset-button" id="pack-reset"><span>↻</span> NEW PACK</button>
+          </header>
+
+          <section class="pack-body" aria-label="Selected booster pack">
+            <section class="pack-copy">
+              <p class="pack-kicker" id="pack-kicker"><span></span> BASE SET · BOOSTER 001</p>
+              <h2 id="pack-headline">Rip it.<br/><em>See what’s inside.</em></h2>
+              <p class="pack-caption" id="pack-caption">A tiny time machine, sealed in foil. Five cards from the original Base Set—with one rare guaranteed.</p>
+              <div class="pack-guarantee" id="pack-guarantee">
+                <div><b>05</b><span>CARDS<br/>PER PACK</span></div>
+                <i></i>
+                <div><b>01</b><span>RARE<br/>GUARANTEED</span></div>
+                <i></i>
+                <div><b>∞</b><span>OLD-SCHOOL<br/>FEELING</span></div>
+              </div>
+              <div class="pack-pull-info" id="pack-pull-info" hidden>
+                <span class="pull-rarity-gem">✦</span>
+                <span><b id="pack-pull-rarity">COMMON</b><small id="pack-pull-index">CARD 01 OF 05</small></span>
+              </div>
+              <div class="pack-copy-footnote" id="pack-copy-footnote"><span>✦</span> Grab the pack. Give it a little shake.</div>
+            </section>
+
+            <section class="pack-stage" id="pack-stage" aria-label="Interactive booster pack and card reveal">
+              <div class="pack-stage-glow"></div>
+              <div class="pack-orbit pack-orbit-a"></div>
+              <div class="pack-orbit pack-orbit-b"></div>
+              <div class="pack-stage-stars" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>·</i><i>✦</i><i>·</i></div>
+              <div class="booster-shadow"></div>
+              <div class="booster-stack" id="booster-stack" aria-hidden="true">
+                <div class="stack-card stack-back"></div><div class="stack-card stack-mid"></div><div class="stack-card stack-front"></div>
+              </div>
+              <div class="booster-float" id="booster-float">
+                <div class="booster-pack" id="booster-pack" role="button" tabindex="0" aria-label="A sealed Base Set booster pack. Drag to tilt and inspect; press Enter or choose Rip It Open to open it.">
+                  <div class="booster-seal-top"><span>WIZARDS OF THE COAST</span><i></i></div>
+                  <div class="booster-pack-face">
+                    <div class="booster-brand">POKÉMON</div>
+                    <div class="booster-subbrand">TRADING CARD GAME</div>
+                    <div class="booster-art"><img id="booster-art-image" src="%BASE_URL%cards/base1/4.png" alt="Charizard pack art" draggable="false" /></div>
+                    <div class="booster-burst">✦</div>
+                    <div class="booster-edition"><span>BASE<br/>SET</span><i>1999</i></div>
+                    <div class="booster-pack-footer"><span>5-CARD BOOSTER</span><b>★</b></div>
+                  </div>
+                  <div class="booster-seal-bottom"><span>COLLECT · TRADE · PLAY</span><i></i></div>
+                  <div class="booster-ripline"></div>
+                  <div class="booster-foil-glint"></div>
+                </div>
+              </div>
+              <div class="pack-burst" id="pack-burst" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✦</i><i>✧</i><i>·</i><i>✦</i><i>·</i><i>✦</i><i>✧</i></div>
+              <div class="pack-card-surface" id="pack-card-surface">
+                <div class="pack-card-halo"></div>
+                <div class="pack-canvas-top"><span>✦</span> PULL <b id="pack-card-sequence">01 / 05</b></div>
+                <div class="pack-canvas-bottom">DRAG TO TWIST <span>·</span> CLICK TO FLIP</div>
+              </div>
+              <div class="pack-stage-stamp" id="pack-stage-stamp"><span class="stamp-lines">////</span> FRESH FROM THE PACK <span class="stamp-lines">////</span></div>
+            </section>
+          </section>
+
+          <footer class="pack-footer" id="pack-footer">
+            <div class="pack-progress" id="pack-progress" hidden>
+              <span class="progress-count" id="pack-count-label">00 <i>/ 05</i></span>
+              <div class="progress-track" id="pack-progress-dots" aria-label="Pack reveal progress"></div>
+              <span class="progress-caption" id="pack-progress-caption">THE REVEAL</span>
+            </div>
+            <div class="pack-step-note" id="pack-step-note"><span class="step-note-spark">✦</span> A LITTLE DRAG. A LITTLE DRAMA.</div>
+            <button type="button" class="pack-action-button" id="pack-action"><span>RIP IT OPEN</span><b>↗</b></button>
+          </footer>
+
+          <section class="pack-results" id="pack-results" hidden>
+            <div class="pack-results-head"><div><p class="pack-kicker"><span></span> YOUR PACK IS OPEN</p><h3>Look what you pulled<span>.</span></h3></div><span class="result-count" id="result-count">05 PULLS</span></div>
+            <div class="pack-pulls-list" id="pack-pulls-list"></div>
+            <div class="pack-results-actions"><button class="pack-save-button" id="pack-save-pulls">♡ SAVE THESE PULLS</button><button class="pack-again-button" id="pack-open-another">OPEN ANOTHER PACK <span>↗</span></button></div>
+          </section>
+        </div>
+      </div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
